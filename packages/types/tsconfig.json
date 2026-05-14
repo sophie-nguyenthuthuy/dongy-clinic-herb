@@ -1,0 +1,4 @@
+{
+  "extends": "@dongy/config/tsconfig/library.json",
+  "include": ["src"]
+}

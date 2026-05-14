@@ -1,0 +1,658 @@
+// Đông Y Clinic OS + Herb Supply — primary data model.
+//
+// Conventions:
+//   * snake_case for table & column names (Postgres native).
+//   * UUIDv7 ids generated in app code for time-orderable keys.
+//   * Soft delete via `deleted_at` only where audit / legal retention requires it.
+//   * Patient & prescription tables carry `clinic_id` for row-level tenant scoping.
+//   * Every mutable record carries `version` for optimistic locking.
+
+generator client {
+  provider        = "prisma-client-js"
+  output          = "../src/generated/client"
+  previewFeatures = ["postgresqlExtensions", "fullTextSearchPostgres"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pg_trgm, citext]
+}
+
+// =====================================================================
+// Identity & access
+// =====================================================================
+
+enum Role {
+  PLATFORM_ADMIN
+  CLINIC_ADMIN
+  DOCTOR
+  DISPENSER
+  SUPPLIER
+  REVIEWER
+  PATIENT
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+model User {
+  id            String      @id @db.Uuid
+  email         String      @unique @db.Citext
+  name          String
+  phone         String?
+  status        UserStatus  @default(PENDING)
+  emailVerified DateTime?   @map("email_verified")
+  passwordHash  String?     @map("password_hash")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  lastLoginAt   DateTime?   @map("last_login_at")
+
+  memberships   Membership[]
+  sessions      Session[]
+  auditEvents   AuditEvent[] @relation("AuditActor")
+  prescriptions Prescription[] @relation("PrescribedBy")
+  dispensings   Dispensing[]   @relation("DispensedBy")
+
+  @@index([status])
+  @@map("users")
+}
+
+/// A user can hold multiple roles across different clinics / suppliers.
+model Membership {
+  id         String   @id @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  role       Role
+  clinicId   String?  @map("clinic_id") @db.Uuid
+  supplierId String?  @map("supplier_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clinic   Clinic?   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role, clinicId, supplierId], map: "membership_unique_scope")
+  @@index([clinicId])
+  @@index([supplierId])
+  @@map("memberships")
+}
+
+model Session {
+  id        String   @id @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// =====================================================================
+// Tenants: clinics & suppliers
+// =====================================================================
+
+model Clinic {
+  id           String   @id @db.Uuid
+  slug         String   @unique
+  name         String
+  legalName    String?  @map("legal_name")
+  taxId        String?  @map("tax_id")
+  phone        String?
+  email        String?
+  addressLine  String?  @map("address_line")
+  ward         String?
+  district     String?
+  province     String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  memberships   Membership[]
+  patients      Patient[]
+  prescriptions Prescription[]
+  dispensings   Dispensing[]
+
+  @@map("clinics")
+}
+
+enum SupplierStatus {
+  PENDING_REVIEW
+  ACTIVE
+  SUSPENDED
+}
+
+model Supplier {
+  id             String         @id @db.Uuid
+  slug           String         @unique
+  name           String
+  legalName      String?        @map("legal_name")
+  taxId          String?        @map("tax_id")
+  status         SupplierStatus @default(PENDING_REVIEW)
+  gacpCertified  Boolean        @default(false) @map("gacp_certified")
+  gmpCertified   Boolean        @default(false) @map("gmp_certified")
+  phone          String?
+  email          String?
+  province       String?
+  addressLine    String?        @map("address_line")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  memberships  Membership[]
+  certificates SupplierCertificate[]
+  farms        Farm[]
+  batches      HerbBatch[]
+  products     Product[]
+
+  @@index([status])
+  @@map("suppliers")
+}
+
+model SupplierCertificate {
+  id          String   @id @db.Uuid
+  supplierId  String   @map("supplier_id") @db.Uuid
+  kind        String   // "GACP-WHO" | "GMP-WHO" | "ISO22000" | ...
+  issuer      String
+  number      String
+  issuedAt    DateTime @map("issued_at")
+  expiresAt   DateTime @map("expires_at")
+  documentKey String   @map("document_key")        // S3 object key
+  documentSha String   @map("document_sha")        // SHA-256 hex
+  verifiedAt  DateTime? @map("verified_at")
+  verifiedBy  String?   @map("verified_by") @db.Uuid
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([supplierId])
+  @@index([expiresAt])
+  @@map("supplier_certificates")
+}
+
+model Farm {
+  id          String   @id @db.Uuid
+  supplierId  String   @map("supplier_id") @db.Uuid
+  name        String
+  province    String
+  district    String?
+  ward        String?
+  /// approximate centroid; finer GPS is stored per-batch
+  latitude    Decimal? @db.Decimal(9, 6)
+  longitude   Decimal? @db.Decimal(9, 6)
+  hectares    Decimal? @db.Decimal(8, 2)
+  organic     Boolean  @default(false)
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  supplier Supplier   @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  batches  HerbBatch[]
+
+  @@index([supplierId])
+  @@map("farms")
+}
+
+// =====================================================================
+// Herb catalogue
+// =====================================================================
+
+/// Canonical species record. Maintained centrally — suppliers reference it,
+/// they don't create new ones (prevents fragmented synonyms).
+model HerbSpecies {
+  id            String   @id @db.Uuid
+  /// Vietnamese common name, normalized
+  nameVi        String   @unique @map("name_vi")
+  /// Latin / scientific
+  nameLatin     String   @map("name_latin")
+  /// Han-Viet / pinyin (legacy TCM literature)
+  nameHanViet   String?  @map("name_han_viet")
+  /// English common (optional)
+  nameEn        String?  @map("name_en")
+  /// Plant part: rễ, lá, hoa, vỏ, thân, củ, hạt, quả, toàn cây
+  plantPart     String   @map("plant_part")
+  /// TCM properties
+  tcmNature     String?  @map("tcm_nature")        // hàn, lương, bình, ấm, nhiệt
+  tcmFlavor     String?  @map("tcm_flavor")        // cay, ngọt, chua, đắng, mặn
+  tcmMeridians  String[] @map("tcm_meridians")
+  /// Free-form indications text — full-text indexed
+  indications   String?
+  /// Cautions / counter-indications
+  cautions      String?
+  /// Daily dose guidance, in grams
+  doseMinG      Decimal? @map("dose_min_g") @db.Decimal(6, 2)
+  doseMaxG      Decimal? @map("dose_max_g") @db.Decimal(6, 2)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  batches            HerbBatch[]
+  products           Product[]
+  prescriptionItems  PrescriptionItem[]
+
+  @@index([nameVi])
+  @@index([nameLatin])
+  @@map("herb_species")
+}
+
+// =====================================================================
+// Batches & traceability
+// =====================================================================
+
+enum BatchStatus {
+  DRAFT
+  AWAITING_LAB
+  ACTIVE
+  RECALLED
+  EXPIRED
+}
+
+/// A physical lot of one species harvested at one place and time.
+/// This is the atomic unit of traceability.
+model HerbBatch {
+  id           String      @id @db.Uuid
+  /// Short, human-friendly code: VD: "VN-NA-25-0123"
+  code         String      @unique
+  supplierId   String      @map("supplier_id") @db.Uuid
+  farmId       String?     @map("farm_id") @db.Uuid
+  speciesId    String      @map("species_id") @db.Uuid
+
+  harvestedAt  DateTime    @map("harvested_at") @db.Date
+  processedAt  DateTime?   @map("processed_at")
+  processingMethod String? @map("processing_method")  // phơi, sao, tẩm, chế...
+
+  quantityKg   Decimal     @map("quantity_kg") @db.Decimal(10, 3)
+  unitPriceVnd Decimal?    @map("unit_price_vnd") @db.Decimal(14, 2)
+
+  status       BatchStatus @default(DRAFT)
+  recallReason String?     @map("recall_reason")
+
+  /// QR / signature material
+  qrId         String      @unique @map("qr_id")        // public stable id
+  signedAt     DateTime?   @map("signed_at")
+  signingKeyId String?     @map("signing_key_id")
+  signature    String?     // base64 Ed25519 over canonical payload hash
+  payloadHash  String?     @map("payload_hash")          // hex sha-256
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  version   Int      @default(1)
+
+  supplier      Supplier         @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  farm          Farm?            @relation(fields: [farmId], references: [id], onDelete: SetNull)
+  species       HerbSpecies      @relation(fields: [speciesId], references: [id], onDelete: Restrict)
+  labTests      LabTest[]
+  custodyEvents CustodyEvent[]
+  productListings Product[]      @relation("ProductBatch")
+  dispensingLines DispensingItem[]
+
+  @@index([supplierId])
+  @@index([speciesId])
+  @@index([status])
+  @@map("herb_batches")
+}
+
+enum LabTestKind {
+  HEAVY_METALS
+  PESTICIDES
+  MICROBIAL
+  AFLATOXIN
+  MOISTURE
+  ACTIVE_COMPOUND
+  IDENTITY_DNA
+}
+
+enum LabTestOutcome {
+  PASS
+  FAIL
+  WARNING
+}
+
+model LabTest {
+  id          String         @id @db.Uuid
+  batchId     String         @map("batch_id") @db.Uuid
+  kind        LabTestKind
+  outcome     LabTestOutcome
+  labName     String         @map("lab_name")
+  labAccredit String?        @map("lab_accredit")  // VILAS / ISO 17025 #
+  testedAt    DateTime       @map("tested_at") @db.Date
+  /// Structured results (e.g. {pb_mg_kg: 0.4, cd_mg_kg: 0.1, ...})
+  results     Json
+  /// PDF report
+  documentKey String         @map("document_key")
+  documentSha String         @map("document_sha")
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  batch HerbBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
+  @@index([kind])
+  @@map("lab_tests")
+}
+
+enum CustodyEventKind {
+  HARVESTED
+  PROCESSED
+  PACKAGED
+  STORED
+  SHIPPED
+  RECEIVED
+  TESTED
+  RELEASED
+  RECALLED
+}
+
+/// Chain-of-custody log. Append-only.
+model CustodyEvent {
+  id        String           @id @db.Uuid
+  batchId   String           @map("batch_id") @db.Uuid
+  kind      CustodyEventKind
+  occurredAt DateTime        @map("occurred_at")
+  actorId   String?          @map("actor_id") @db.Uuid
+  actorName String           @map("actor_name")
+  location  String?
+  /// Free-form structured detail (temperature log, vehicle plate, etc.)
+  detail    Json?
+  /// Hash of previous event for this batch — forms a per-batch hash chain.
+  prevHash  String?          @map("prev_hash")
+  /// Hash of this record (excluding `hash` itself).
+  hash      String
+
+  batch HerbBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId, occurredAt])
+  @@map("custody_events")
+}
+
+// =====================================================================
+// Marketplace
+// =====================================================================
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+/// A SKU offered for sale on the marketplace. Each product references a
+/// single batch — when the batch is depleted, the product is auto-archived
+/// and a new product/batch pairing is created.
+model Product {
+  id          String        @id @db.Uuid
+  supplierId  String        @map("supplier_id") @db.Uuid
+  batchId     String        @map("batch_id") @db.Uuid
+  speciesId   String        @map("species_id") @db.Uuid
+  title       String
+  description String?
+  status      ProductStatus @default(DRAFT)
+  unit        String        @default("g")           // g | kg | hộp | gói
+  priceVnd    Decimal       @map("price_vnd") @db.Decimal(14, 2)
+  minOrder    Decimal       @default(50) @map("min_order") @db.Decimal(10, 3)
+  /// Remaining quantity, in the unit above
+  available   Decimal       @db.Decimal(12, 3)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  supplier Supplier    @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  batch    HerbBatch   @relation("ProductBatch", fields: [batchId], references: [id], onDelete: Restrict)
+  species  HerbSpecies @relation(fields: [speciesId], references: [id], onDelete: Restrict)
+  images   ProductImage[]
+  orderItems OrderItem[]
+
+  @@index([status, speciesId])
+  @@index([supplierId])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String @id @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  key       String                                   // S3 key
+  alt       String?
+  position  Int    @default(0)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+model Order {
+  id            String      @id @db.Uuid
+  number        String      @unique
+  buyerUserId   String      @map("buyer_user_id") @db.Uuid
+  clinicId      String?     @map("clinic_id") @db.Uuid
+  status        OrderStatus @default(PENDING_PAYMENT)
+  totalVnd      Decimal     @map("total_vnd") @db.Decimal(14, 2)
+  shippingName  String      @map("shipping_name")
+  shippingPhone String      @map("shipping_phone")
+  shippingAddr  String      @map("shipping_addr")
+  notes         String?
+  paidAt        DateTime?   @map("paid_at")
+  shippedAt     DateTime?   @map("shipped_at")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  items OrderItem[]
+
+  @@index([buyerUserId])
+  @@index([clinicId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String  @id @db.Uuid
+  orderId      String  @map("order_id") @db.Uuid
+  productId    String  @map("product_id") @db.Uuid
+  quantity     Decimal @db.Decimal(12, 3)
+  unitPriceVnd Decimal @map("unit_price_vnd") @db.Decimal(14, 2)
+  subtotalVnd  Decimal @map("subtotal_vnd") @db.Decimal(14, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+// =====================================================================
+// Clinic OS
+// =====================================================================
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Patient {
+  id          String   @id @db.Uuid
+  clinicId    String   @map("clinic_id") @db.Uuid
+  code        String                                          // clinic-local patient #
+  fullName    String   @map("full_name")
+  gender      Gender
+  birthYear   Int      @map("birth_year")
+  phone       String?
+  addressLine String?  @map("address_line")
+  /// Free notes that don't belong to any single encounter
+  notes       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  clinic       Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  encounters   Encounter[]
+  prescriptions Prescription[]
+
+  @@unique([clinicId, code])
+  @@index([clinicId, fullName])
+  @@map("patients")
+}
+
+model Encounter {
+  id        String   @id @db.Uuid
+  clinicId  String   @map("clinic_id") @db.Uuid
+  patientId String   @map("patient_id") @db.Uuid
+  doctorId  String   @map("doctor_id") @db.Uuid
+  occurredAt DateTime @map("occurred_at")
+  chiefComplaint String? @map("chief_complaint")
+  /// Structured TCM intake: pulse (mạch), tongue (lưỡi), inspection, palpation, etc.
+  diagnosis Json
+  /// Identified syndrome / pattern (hội chứng) — e.g. "tỳ vị hư hàn"
+  syndrome  String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  patient       Patient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  prescriptions Prescription[]
+
+  @@index([clinicId, patientId])
+  @@index([doctorId, occurredAt])
+  @@map("encounters")
+}
+
+enum PrescriptionStatus {
+  DRAFT
+  ISSUED
+  DISPENSED
+  CANCELLED
+}
+
+model Prescription {
+  id              String             @id @db.Uuid
+  clinicId        String             @map("clinic_id") @db.Uuid
+  patientId       String             @map("patient_id") @db.Uuid
+  encounterId     String?            @map("encounter_id") @db.Uuid
+  prescriberId    String             @map("prescriber_id") @db.Uuid
+  status          PrescriptionStatus @default(DRAFT)
+  issuedAt        DateTime?          @map("issued_at")
+  /// "thang" = decoction packets; each thang is one daily dose
+  thangCount      Int                @default(1) @map("thang_count")
+  /// e.g. "Sắc với 800ml nước còn 200ml, uống ấm chia 2 lần"
+  decoctionInstr  String?            @map("decoction_instr")
+  notes           String?
+  /// Cryptographic signature of the prescription, by the prescriber
+  signature       String?
+  signedAt        DateTime?          @map("signed_at")
+  version         Int                @default(1)
+  createdAt       DateTime           @default(now()) @map("created_at")
+  updatedAt       DateTime           @updatedAt @map("updated_at")
+
+  clinic     Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient    Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  encounter  Encounter?    @relation(fields: [encounterId], references: [id], onDelete: SetNull)
+  prescriber User          @relation("PrescribedBy", fields: [prescriberId], references: [id], onDelete: Restrict)
+  items      PrescriptionItem[]
+  dispensings Dispensing[]
+
+  @@index([clinicId, patientId])
+  @@index([prescriberId])
+  @@index([status])
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id             String @id @db.Uuid
+  prescriptionId String @map("prescription_id") @db.Uuid
+  speciesId      String @map("species_id") @db.Uuid
+  position       Int                                          // order shown to dispenser
+  /// Per-thang dose in grams
+  dosePerThangG  Decimal @map("dose_per_thang_g") @db.Decimal(7, 2)
+  /// Preparation modifier (sao, chích, sống...)
+  preparation    String?
+  notes          String?
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  species      HerbSpecies  @relation(fields: [speciesId], references: [id], onDelete: Restrict)
+
+  @@index([prescriptionId])
+  @@map("prescription_items")
+}
+
+/// Records the physical filling of a prescription against actual batches.
+/// Multiple Dispensing rows can exist if a prescription was partially filled
+/// from different batches, but in practice we lock to one fill.
+model Dispensing {
+  id             String   @id @db.Uuid
+  clinicId       String   @map("clinic_id") @db.Uuid
+  prescriptionId String   @map("prescription_id") @db.Uuid
+  dispenserId    String   @map("dispenser_id") @db.Uuid
+  dispensedAt    DateTime @default(now()) @map("dispensed_at")
+  /// Optional QR id printed on the patient's bag — links to a public
+  /// page showing every batch used to fill this prescription.
+  receiptQrId    String   @unique @map("receipt_qr_id")
+
+  clinic       Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  dispenser    User         @relation("DispensedBy", fields: [dispenserId], references: [id], onDelete: Restrict)
+  items        DispensingItem[]
+
+  @@index([clinicId])
+  @@index([prescriptionId])
+  @@map("dispensings")
+}
+
+model DispensingItem {
+  id           String  @id @db.Uuid
+  dispensingId String  @map("dispensing_id") @db.Uuid
+  prescriptionItemId String @map("prescription_item_id") @db.Uuid
+  batchId      String  @map("batch_id") @db.Uuid
+  quantityG    Decimal @map("quantity_g") @db.Decimal(10, 2)
+
+  dispensing       Dispensing       @relation(fields: [dispensingId], references: [id], onDelete: Cascade)
+  batch            HerbBatch        @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([dispensingId])
+  @@index([batchId])
+  @@map("dispensing_items")
+}
+
+// =====================================================================
+// Audit & ops
+// =====================================================================
+
+model AuditEvent {
+  id         String   @id @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at")
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String                                         // "prescription.signed", etc.
+  entityKind String   @map("entity_kind")
+  entityId   String   @map("entity_id")
+  /// {before, after} diff
+  diff       Json?
+  ip         String?
+  userAgent  String?  @map("user_agent")
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityKind, entityId])
+  @@index([actorId, occurredAt])
+  @@map("audit_events")
+}
+
+/// Public scan log — purely for analytics / fraud signals.
+/// No PII; just QR id + coarse geo + timestamp.
+model QrScan {
+  id         String   @id @db.Uuid
+  qrId       String   @map("qr_id")
+  scannedAt  DateTime @default(now()) @map("scanned_at")
+  ipHash     String   @map("ip_hash")                       // hashed, not raw
+  country    String?
+  userAgent  String?  @map("user_agent")
+  verified   Boolean  @default(false)
+
+  @@index([qrId, scannedAt])
+  @@map("qr_scans")
+}

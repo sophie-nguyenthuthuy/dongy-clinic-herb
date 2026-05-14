@@ -1,0 +1,42 @@
+{
+  "name": "dongy-clinic-herb",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Đông Y Clinic OS + Herb Supply marketplace with QR traceability",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.10.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "playwright test",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,md,json,yml,yaml}\"",
+    "db:migrate": "pnpm --filter @dongy/db run migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @dongy/db run migrate:deploy",
+    "db:seed": "pnpm --filter @dongy/db run seed",
+    "db:studio": "pnpm --filter @dongy/db run studio",
+    "db:generate": "pnpm --filter @dongy/db run generate",
+    "clean": "turbo run clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.48.2",
+    "@types/node": "20.16.11",
+    "prettier": "3.3.3",
+    "turbo": "2.2.3",
+    "typescript": "5.6.3"
+  },
+  "pnpm": {
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "react": "19",
+        "react-dom": "19"
+      }
+    }
+  }
+}

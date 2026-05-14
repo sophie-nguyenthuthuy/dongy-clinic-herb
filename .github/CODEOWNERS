@@ -1,0 +1,8 @@
+# Default owners
+*                                @your-org/maintainers
+
+# Domain-critical paths require additional review
+/packages/db/prisma/schema.prisma @your-org/data-leads
+/packages/trace/                  @your-org/security
+/docs/threat-model.md             @your-org/security
+/ops/k8s/                         @your-org/platform

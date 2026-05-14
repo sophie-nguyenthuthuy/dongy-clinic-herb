@@ -1,0 +1,19 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dongy-db-migrate
+spec:
+  ttlSecondsAfterFinished: 300
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: ghcr.io/your-org/dongy-web:latest
+          command:
+            - sh
+            - -c
+            - "node node_modules/prisma/build/index.js migrate deploy --schema packages/db/prisma/schema.prisma"
+          envFrom:
+            - secretRef: { name: dongy-web-secrets }

@@ -1,0 +1,44 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# build
+dist
+build
+.next
+.turbo
+*.tsbuildinfo
+
+# env / secrets
+.env
+.env.*
+!.env.example
+secrets/
+
+# generated
+packages/db/src/generated
+packages/db/prisma/migrations/dev.db*
+
+# test
+coverage
+.playwright
+test-results
+playwright-report
+
+# os
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+
+# logs
+*.log
+logs/
+
+# runtime
+.cache
+tmp/
