@@ -24,7 +24,7 @@
     "pino": "9.5.0",
     "qrcode": "1.5.4",
     "react": "19.0.0",
-    "react-dom": "19.0.0",
+    "react-dom": "19.2.6",
     "react-hook-form": "7.53.1",
     "tailwind-merge": "2.5.4",
     "zod": "3.23.8"
@@ -37,7 +37,7 @@
     "@types/nodemailer": "6.4.16",
     "@types/qrcode": "1.5.5",
     "@types/react": "19.0.1",
-    "@types/react-dom": "19.0.1",
+    "@types/react-dom": "19.2.3",
     "autoprefixer": "10.4.20",
     "eslint": "8.57.1",
     "postcss": "8.4.47",
