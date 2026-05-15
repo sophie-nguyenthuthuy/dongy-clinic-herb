@@ -7,8 +7,7 @@ export function middleware(req: NextRequest): NextResponse {
 
   if (PROTECTED.some((p) => pathname === p || pathname.startsWith(p + '/'))) {
     const hasSession =
-      req.cookies.has('authjs.session-token') ||
-      req.cookies.has('__Secure-authjs.session-token');
+      req.cookies.has('authjs.session-token') || req.cookies.has('__Secure-authjs.session-token');
     if (!hasSession) {
       const signIn = req.nextUrl.clone();
       signIn.pathname = '/auth/sign-in';

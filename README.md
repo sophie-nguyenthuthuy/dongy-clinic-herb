@@ -13,7 +13,7 @@ Every batch of herbs that moves through the marketplace carries a cryptographica
 
 - TCM practitioners write prescriptions in free-form notes — no structured database, hard to audit, hard to refill, hard to research.
 - Patients buy thuốc nam (herbs) from open markets and have no way to verify the species, origin, or safety. Counterfeit / adulterated herbs from across the border are sold as native Vietnamese product at a premium.
-- Clinics that *do* want clean supply have no integrated way to source verified batches and tie them back to a specific patient's prescription.
+- Clinics that _do_ want clean supply have no integrated way to source verified batches and tie them back to a specific patient's prescription.
 
 This platform solves both ends — and ties them together so a prescription written in the Clinic OS can be filled with traceable batches from the Marketplace, with the trace receipt printed on the patient's bag.
 
@@ -21,23 +21,23 @@ This platform solves both ends — and ties them together so a prescription writ
 
 ## Stack
 
-| Layer | Choice | Why |
-| --- | --- | --- |
-| Runtime | Node.js 20 LTS | Long-term support, native fetch, stable test runner |
-| Framework | Next.js 15 (App Router) | Single deployment for clinic UI, marketplace, public trace pages, and API |
-| Language | TypeScript 5.6 (strict) | Type-safe schema → API → UI |
-| DB | PostgreSQL 16 | JSONB for TCM diagnosis fields, GIN indexes for full-text on herb names |
-| ORM | Prisma 5 | Schema-first migrations, generated types |
-| Auth | Auth.js v5 + RBAC middleware | Email magic link + OTP for clinics; supplier accounts via invite |
-| QR signing | Ed25519 (libsodium) | Compact signatures fit comfortably in a QR; rotatable key set |
-| UI | Tailwind + shadcn/ui | Accessible primitives, fast to iterate |
-| Storage | S3-compatible (MinIO in dev) | Lab certificates, product photos |
-| Search | Postgres `pg_trgm` + tsvector | No second datastore until we have to |
-| Queue | pg-boss | Same DB — no Redis required for v1 |
-| Tests | Vitest + Playwright | Unit + browser E2E |
-| Build | Turborepo + pnpm | Cached builds, strict workspace boundaries |
-| CI | GitHub Actions | Lint, typecheck, test, build, scan, migrate-check |
-| Deploy | Docker + Kubernetes manifests | Cloud-agnostic; runs on a single VM too |
+| Layer      | Choice                        | Why                                                                       |
+| ---------- | ----------------------------- | ------------------------------------------------------------------------- |
+| Runtime    | Node.js 20 LTS                | Long-term support, native fetch, stable test runner                       |
+| Framework  | Next.js 15 (App Router)       | Single deployment for clinic UI, marketplace, public trace pages, and API |
+| Language   | TypeScript 5.6 (strict)       | Type-safe schema → API → UI                                               |
+| DB         | PostgreSQL 16                 | JSONB for TCM diagnosis fields, GIN indexes for full-text on herb names   |
+| ORM        | Prisma 5                      | Schema-first migrations, generated types                                  |
+| Auth       | Auth.js v5 + RBAC middleware  | Email magic link + OTP for clinics; supplier accounts via invite          |
+| QR signing | Ed25519 (libsodium)           | Compact signatures fit comfortably in a QR; rotatable key set             |
+| UI         | Tailwind + shadcn/ui          | Accessible primitives, fast to iterate                                    |
+| Storage    | S3-compatible (MinIO in dev)  | Lab certificates, product photos                                          |
+| Search     | Postgres `pg_trgm` + tsvector | No second datastore until we have to                                      |
+| Queue      | pg-boss                       | Same DB — no Redis required for v1                                        |
+| Tests      | Vitest + Playwright           | Unit + browser E2E                                                        |
+| Build      | Turborepo + pnpm              | Cached builds, strict workspace boundaries                                |
+| CI         | GitHub Actions                | Lint, typecheck, test, build, scan, migrate-check                         |
+| Deploy     | Docker + Kubernetes manifests | Cloud-agnostic; runs on a single VM too                                   |
 
 ---
 
@@ -87,12 +87,12 @@ Then open:
 
 Seed users:
 
-| Email | Role |
-| --- | --- |
-| `admin@dongy.local` | `PLATFORM_ADMIN` |
-| `doctor@clinic.local` | `DOCTOR` |
-| `supplier@farm.local` | `SUPPLIER` |
-| `patient@example.local` | `PATIENT` |
+| Email                   | Role             |
+| ----------------------- | ---------------- |
+| `admin@dongy.local`     | `PLATFORM_ADMIN` |
+| `doctor@clinic.local`   | `DOCTOR`         |
+| `supplier@farm.local`   | `SUPPLIER`       |
+| `patient@example.local` | `PATIENT`        |
 
 OTP code in dev: check the terminal running `pnpm dev`.
 
@@ -111,6 +111,7 @@ When the prescription is filled, the dispenser scans QR codes of the actual batc
 ### 3. Public QR trace page
 
 Anyone scans the QR on a bag of herbs → lands on `/trace/{qrId}` → sees:
+
 - Species (Vietnamese + Latin + Han-Viet)
 - Origin farm + GPS region
 - Harvest date + processing facility

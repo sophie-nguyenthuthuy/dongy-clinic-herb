@@ -42,9 +42,7 @@ export default async function PatientsPage() {
               <td>{p.fullName}</td>
               <td>{p.gender}</td>
               <td>{p.birthYear}</td>
-              <td className="text-ink-500">
-                {p.updatedAt.toLocaleDateString('vi-VN')}
-              </td>
+              <td className="text-ink-500">{p.updatedAt.toLocaleDateString('vi-VN')}</td>
             </tr>
           ))}
           {patients.length === 0 && (

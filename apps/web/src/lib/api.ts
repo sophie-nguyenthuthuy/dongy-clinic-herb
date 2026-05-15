@@ -26,10 +26,7 @@ export function errorResponse(
   return NextResponse.json(body, { status });
 }
 
-export async function parseBody<S extends ZodSchema>(
-  req: Request,
-  schema: S,
-): Promise<z.infer<S>> {
+export async function parseBody<S extends ZodSchema>(req: Request, schema: S): Promise<z.infer<S>> {
   let raw: unknown;
   try {
     raw = await req.json();

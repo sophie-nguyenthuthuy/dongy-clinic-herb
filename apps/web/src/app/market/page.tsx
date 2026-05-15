@@ -20,8 +20,8 @@ export default async function MarketPage() {
       <header className="mb-8">
         <h1 className="font-serif text-3xl text-ink-900">Sàn dược liệu</h1>
         <p className="mt-2 text-ink-700">
-          Mỗi sản phẩm gắn với <strong>một lô cụ thể</strong> đã có chứng chỉ
-          kiểm nghiệm. Bấm vào mã QR để xem nguồn gốc.
+          Mỗi sản phẩm gắn với <strong>một lô cụ thể</strong> đã có chứng chỉ kiểm nghiệm. Bấm vào
+          mã QR để xem nguồn gốc.
         </p>
       </header>
 
@@ -72,9 +72,7 @@ export default async function MarketPage() {
           </article>
         ))}
         {products.length === 0 && (
-          <p className="col-span-full text-sm text-ink-500">
-            Chưa có sản phẩm nào đang mở bán.
-          </p>
+          <p className="col-span-full text-sm text-ink-500">Chưa có sản phẩm nào đang mở bán.</p>
         )}
       </div>
     </main>

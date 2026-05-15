@@ -55,12 +55,12 @@ If a single QR shows orders-of-magnitude more scans than peers in the same batch
 
 ## On-call playbook
 
-| Symptom                                                 | First action                                                                 |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `/api/health` returns 503                               | Check `dongy-db-migrate` job logs; check Postgres pod / RDS status           |
+| Symptom                                                 | First action                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `/api/health` returns 503                               | Check `dongy-db-migrate` job logs; check Postgres pod / RDS status              |
 | All QR scans show `bad_signature`                       | Suspect: `TRACE_VERIFYING_KEYS` reverted. Diff env against the previous deploy. |
-| Marketplace shows zero products despite known inventory | Check that the seed/migrate job ran; check `products.status` distribution.   |
-| Sudden 5xx on `/clinic/*`                               | Likely auth: check Auth.js logs, then `sessions` row count vs steady state.  |
+| Marketplace shows zero products despite known inventory | Check that the seed/migrate job ran; check `products.status` distribution.      |
+| Sudden 5xx on `/clinic/*`                               | Likely auth: check Auth.js logs, then `sessions` row count vs steady state.     |
 
 ## Backups
 

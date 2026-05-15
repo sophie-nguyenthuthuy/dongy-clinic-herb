@@ -1,13 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { prisma } from '@dongy/db/client';
-import {
-  encodeQrUrl,
-  payloadHash,
-  sign,
-  verify,
-  type BatchTracePayload,
-} from '@dongy/trace';
+import { encodeQrUrl, payloadHash, sign, verify, type BatchTracePayload } from '@dongy/trace';
 
 import { env, verifyingKeys } from './env';
 

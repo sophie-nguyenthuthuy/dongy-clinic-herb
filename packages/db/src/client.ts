@@ -1,7 +1,6 @@
 import { PrismaClient } from './generated/client';
 
 declare global {
-
   var __dongyPrisma: PrismaClient | undefined;
 }
 

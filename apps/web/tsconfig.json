@@ -4,7 +4,11 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]
-    }
+    },
+    // next-auth v5 beta + nodemailer typings don't satisfy this flag yet.
+    // Keep it on in our pure-TS packages (where it catches real bugs);
+    // disable here in the orchestration layer.
+    "exactOptionalPropertyTypes": false
   },
   "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts"],
   "exclude": ["node_modules", ".next"]

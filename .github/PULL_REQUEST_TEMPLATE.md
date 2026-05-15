@@ -17,7 +17,7 @@
 - [ ] Schema changes include a Prisma migration
 - [ ] Touches `packages/trace`? Coordinated payload version bump or backward compat confirmed
 - [ ] Touches `patients` / `encounters` / `prescriptions`? Confirmed clinic_id scoping
-- [ ] Docs updated (`README`, `docs/`, in-code comments where the *why* isn't obvious)
+- [ ] Docs updated (`README`, `docs/`, in-code comments where the _why_ isn't obvious)
 
 ## Screenshots / output
 

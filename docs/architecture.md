@@ -39,13 +39,13 @@ Once we exceed ~50 req/s sustained on the public trace path, we'll split that ro
 
 There are three first-class tenants:
 
-| Tenant   | Scoped tables                                                      | Cross-tenant visibility |
-| -------- | ------------------------------------------------------------------ | ----------------------- |
+| Tenant   | Scoped tables                                                                  | Cross-tenant visibility     |
+| -------- | ------------------------------------------------------------------------------ | --------------------------- |
 | Clinic   | `patients`, `encounters`, `prescriptions`, `prescription_items`, `dispensings` | none — strictly partitioned |
-| Supplier | `farms`, `herb_batches`, `lab_tests`, `products`, `orders` (as seller) | none |
-| Platform | `herb_species`, `users`, `audit_events`                            | global                  |
+| Supplier | `farms`, `herb_batches`, `lab_tests`, `products`, `orders` (as seller)         | none                        |
+| Platform | `herb_species`, `users`, `audit_events`                                        | global                      |
 
-Every row that belongs to a clinic or supplier carries `clinic_id` / `supplier_id`. `requireRole(...)` enforces scope at the RBAC layer — we *never* query a tenant-scoped table without filtering on the tenant id.
+Every row that belongs to a clinic or supplier carries `clinic_id` / `supplier_id`. `requireRole(...)` enforces scope at the RBAC layer — we _never_ query a tenant-scoped table without filtering on the tenant id.
 
 ## QR signing flow
 
@@ -67,7 +67,7 @@ A regulator with the published verifying-key list can audit any QR offline by re
 `TRACE_VERIFYING_KEYS` is a JSON map of `keyId → base64 publicKey`. To rotate:
 
 1. Generate a fresh keypair (`pnpm exec tsx scripts/gen-trace-key.ts`).
-2. **Append** the new public key to `TRACE_VERIFYING_KEYS`. *Do not remove the old one.*
+2. **Append** the new public key to `TRACE_VERIFYING_KEYS`. _Do not remove the old one._
 3. Switch `TRACE_SIGNING_KEY` / `TRACE_SIGNING_KEY_ID` to the new key.
 4. New batches sign with the new key; old batches keep verifying with the old key.
 

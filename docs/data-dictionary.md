@@ -6,7 +6,7 @@ Quick reference for the non-obvious columns. Full source of truth is `packages/d
 
 The canonical catalogue. Suppliers reference these but do not create them — preventing the synonym explosion you see when every vendor types "đương quy" / "Đương quy" / "đương qui" themselves.
 
-- `name_vi` — *single canonical* Vietnamese name. Synonyms live in a future `herb_species_synonym` table.
+- `name_vi` — _single canonical_ Vietnamese name. Synonyms live in a future `herb_species_synonym` table.
 - `tcm_meridians` — Postgres text[] of the meridians (kinh) the herb enters: `tâm`, `phế`, `tỳ`, `vị`, etc.
 - `dose_min_g` / `dose_max_g` — per-day guidance. Used by the prescription API to flag clinically improbable doses.
 
@@ -31,7 +31,7 @@ The atomic unit of traceability.
 
 ## `dispensings`
 
-The mapping from a prescription to *which actual batches* were used to fill it. This is what lets a patient with the receipt QR look up the lab certificate for every gram of `Cam thảo` in their bag.
+The mapping from a prescription to _which actual batches_ were used to fill it. This is what lets a patient with the receipt QR look up the lab certificate for every gram of `Cam thảo` in their bag.
 
 - `receipt_qr_id` — printed on the patient bag. Distinct from a batch QR; routes to a multi-batch view.
 

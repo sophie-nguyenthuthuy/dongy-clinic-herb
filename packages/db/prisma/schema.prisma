@@ -10,7 +10,7 @@
 generator client {
   provider        = "prisma-client-js"
   output          = "../src/generated/client"
-  previewFeatures = ["postgresqlExtensions", "fullTextSearchPostgres"]
+  previewFeatures = ["postgresqlExtensions", "fullTextSearch"]
 }
 
 datasource db {

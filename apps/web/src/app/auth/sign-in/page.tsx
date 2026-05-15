@@ -1,10 +1,6 @@
 import { signIn } from '@/lib/auth';
 
-export default function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ from?: string }>;
-}) {
+export default function SignInPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   return (
     <main className="mx-auto mt-24 max-w-md px-6">
       <h1 className="font-serif text-2xl text-ink-900">Đăng nhập</h1>
@@ -25,13 +21,7 @@ export default function SignInPage({
       >
         <label className="block">
           <span className="label">Email</span>
-          <input
-            type="email"
-            name="email"
-            required
-            autoComplete="email"
-            className="input"
-          />
+          <input type="email" name="email" required autoComplete="email" className="input" />
         </label>
         <button type="submit" className="btn-primary w-full">
           Gửi đường dẫn đăng nhập

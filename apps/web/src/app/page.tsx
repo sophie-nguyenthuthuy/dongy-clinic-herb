@@ -11,9 +11,9 @@ export default function HomePage() {
           Toa thuốc chuẩn hóa. Dược liệu truy xuất bằng QR.
         </h1>
         <p className="mt-4 max-w-2xl text-ink-700">
-          Một nền tảng cho phòng khám đông y / thầy thuốc nam: quản lý bệnh án,
-          biên soạn toa thuốc, và đặt dược liệu từ nguồn đã được kiểm định —
-          mỗi lô có mã QR truy xuất từ nông trại đến tay người bệnh.
+          Một nền tảng cho phòng khám đông y / thầy thuốc nam: quản lý bệnh án, biên soạn toa thuốc,
+          và đặt dược liệu từ nguồn đã được kiểm định — mỗi lô có mã QR truy xuất từ nông trại đến
+          tay người bệnh.
         </p>
       </header>
 
@@ -59,9 +59,7 @@ function Card({ href, title, body }: { href: string; title: string; body: string
     >
       <h2 className="font-serif text-xl text-ink-900">{title}</h2>
       <p className="mt-2 text-sm text-ink-700">{body}</p>
-      <span className="mt-4 inline-block text-sm font-medium text-herb-700">
-        Vào trang →
-      </span>
+      <span className="mt-4 inline-block text-sm font-medium text-herb-700">Vào trang →</span>
     </Link>
   );
 }

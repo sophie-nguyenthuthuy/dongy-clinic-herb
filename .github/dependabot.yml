@@ -1,19 +1,19 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: "/"
+    directory: '/'
     schedule: { interval: weekly }
     open-pull-requests-limit: 10
     groups:
       next:
-        patterns: ["next", "eslint-config-next"]
+        patterns: ['next', 'eslint-config-next']
       prisma:
-        patterns: ["prisma", "@prisma/*"]
+        patterns: ['prisma', '@prisma/*']
       types:
-        patterns: ["@types/*"]
+        patterns: ['@types/*']
   - package-ecosystem: github-actions
-    directory: "/"
+    directory: '/'
     schedule: { interval: weekly }
   - package-ecosystem: docker
-    directory: "/ops/docker"
+    directory: '/ops/docker'
     schedule: { interval: weekly }

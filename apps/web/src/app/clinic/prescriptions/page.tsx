@@ -59,9 +59,7 @@ export default async function PrescriptionsPage() {
               <td>{p.items.length}</td>
               <td>{p.thangCount}</td>
               <td>{STATUS_LABEL[p.status] ?? p.status}</td>
-              <td className="text-ink-500">
-                {p.updatedAt.toLocaleDateString('vi-VN')}
-              </td>
+              <td className="text-ink-500">{p.updatedAt.toLocaleDateString('vi-VN')}</td>
             </tr>
           ))}
           {prescriptions.length === 0 && (

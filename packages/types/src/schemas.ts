@@ -6,9 +6,7 @@ export const VietnameseName = z
   .max(200)
   .regex(/^[\p{L}\p{N}\s.,()'/–-]+$/u, 'Tên không hợp lệ');
 
-export const PhoneVn = z
-  .string()
-  .regex(/^(\+84|0)\d{9,10}$/, 'Số điện thoại không hợp lệ');
+export const PhoneVn = z.string().regex(/^(\+84|0)\d{9,10}$/, 'Số điện thoại không hợp lệ');
 
 /** Patient intake input shape (clinic-facing). */
 export const PatientCreateInput = z.object({

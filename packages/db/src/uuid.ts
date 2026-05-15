@@ -7,15 +7,14 @@ import { randomBytes } from 'node:crypto';
 export function uuidv7(now: number = Date.now()): string {
   const rand = randomBytes(10);
 
-  const tsHi = Math.floor(now / 0x100000000);
-  const tsLo = now >>> 0;
+  // 48-bit Unix-ms timestamp, big-endian, in bytes 0..5.
+  const tsHigh16 = Math.floor(now / 0x100000000) & 0xffff;
+  const tsLow32 = now >>> 0;
 
   const bytes = Buffer.alloc(16);
-  bytes.writeUInt16BE((tsHi >>> 16) & 0xffff, 0);
-  bytes.writeUInt16BE(tsHi & 0xffff, 2);
-  bytes.writeUInt32BE(tsLo, 4);
+  bytes.writeUInt16BE(tsHigh16, 0);
+  bytes.writeUInt32BE(tsLow32, 2);
   rand.copy(bytes, 6);
-
 
   bytes[6] = (bytes[6]! & 0x0f) | 0x70;
 

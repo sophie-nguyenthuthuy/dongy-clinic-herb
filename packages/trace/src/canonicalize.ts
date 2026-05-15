@@ -25,11 +25,7 @@ export function canonicalize(value: unknown): string {
       ([, v]) => v !== undefined,
     );
     entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return (
-      '{' +
-      entries.map(([k, v]) => JSON.stringify(k) + ':' + canonicalize(v)).join(',') +
-      '}'
-    );
+    return '{' + entries.map(([k, v]) => JSON.stringify(k) + ':' + canonicalize(v)).join(',') + '}';
   }
   throw new Error(`canonicalize: unsupported value of type ${typeof value}`);
 }

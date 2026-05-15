@@ -31,15 +31,11 @@ export function consume(key: string, limitPerMinute: number): RateLimitResult {
   return { ok: true, remaining: bucket.tokens, resetAt: bucket.resetAt };
 }
 
-
 if (typeof setInterval === 'function') {
-  setInterval(
-    () => {
-      const now = Date.now();
-      for (const [k, v] of buckets) {
-        if (v.resetAt <= now) buckets.delete(k);
-      }
-    },
-    5 * 60_000,
-  ).unref?.();
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of buckets) {
+      if (v.resetAt <= now) buckets.delete(k);
+    }
+  }, 5 * 60_000).unref?.();
 }

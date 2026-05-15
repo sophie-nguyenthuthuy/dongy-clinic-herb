@@ -64,21 +64,10 @@ export default async function TracePage({ params, searchParams }: PageProps) {
 
       <Section title="Lô hàng">
         <KV label="Mã lô" value={batch.code} mono />
-        <KV
-          label="Bộ phận dùng"
-          value={batch.species.plantPart}
-        />
-        <KV
-          label="Ngày thu hoạch"
-          value={batch.harvestedAt.toLocaleDateString('vi-VN')}
-        />
-        {batch.processingMethod && (
-          <KV label="Sơ chế" value={batch.processingMethod} />
-        )}
-        <KV
-          label="Khối lượng"
-          value={`${Number(batch.quantityKg).toLocaleString('vi-VN')} kg`}
-        />
+        <KV label="Bộ phận dùng" value={batch.species.plantPart} />
+        <KV label="Ngày thu hoạch" value={batch.harvestedAt.toLocaleDateString('vi-VN')} />
+        {batch.processingMethod && <KV label="Sơ chế" value={batch.processingMethod} />}
+        <KV label="Khối lượng" value={`${Number(batch.quantityKg).toLocaleString('vi-VN')} kg`} />
       </Section>
 
       <Section title="Nhà cung cấp">
@@ -102,10 +91,7 @@ export default async function TracePage({ params, searchParams }: PageProps) {
         )}
         <ul className="space-y-3">
           {batch.labTests.map((lt) => (
-            <li
-              key={lt.id}
-              className="rounded-md border border-ink-700/10 bg-ink-700/5 px-3 py-2"
-            >
+            <li key={lt.id} className="rounded-md border border-ink-700/10 bg-ink-700/5 px-3 py-2">
               <div className="flex items-center justify-between">
                 <span className="font-medium">{lt.kind.replaceAll('_', ' ')}</span>
                 <span
@@ -178,8 +164,8 @@ function VerificationBanner({
   return (
     <div className="mt-4 rounded-md border border-amber-700/30 bg-amber-50 px-3 py-2 text-sm text-amber-700">
       ⚠️ Không xác minh được chữ ký (
-      <span className="font-mono">{verification.reason ?? 'unknown'}</span>). Hãy
-      kiểm tra lại nguồn gốc trước khi sử dụng.
+      <span className="font-mono">{verification.reason ?? 'unknown'}</span>). Hãy kiểm tra lại nguồn
+      gốc trước khi sử dụng.
     </div>
   );
 }

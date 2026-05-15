@@ -1,11 +1,16 @@
-import { PrismaClient, Role, SupplierStatus, BatchStatus, ProductStatus, Gender } from '../src/generated/client';
+import {
+  PrismaClient,
+  Role,
+  SupplierStatus,
+  BatchStatus,
+  ProductStatus,
+  Gender,
+} from '../src/generated/client';
 import { uuidv7 } from '../src/uuid';
 
 const prisma = new PrismaClient();
 
-
 async function main() {
-
   console.info('Seeding…');
 
   const adminId = uuidv7();
@@ -18,8 +23,18 @@ async function main() {
     data: [
       { id: adminId, email: 'admin@dongy.local', name: 'Platform Admin', status: 'ACTIVE' },
       { id: doctorId, email: 'doctor@clinic.local', name: 'BS. Trần Văn Hòa', status: 'ACTIVE' },
-      { id: dispenserId, email: 'dispenser@clinic.local', name: 'Nguyễn Thị Lan', status: 'ACTIVE' },
-      { id: supplierUserId, email: 'supplier@farm.local', name: 'HTX Dược Liệu Hà Giang', status: 'ACTIVE' },
+      {
+        id: dispenserId,
+        email: 'dispenser@clinic.local',
+        name: 'Nguyễn Thị Lan',
+        status: 'ACTIVE',
+      },
+      {
+        id: supplierUserId,
+        email: 'supplier@farm.local',
+        name: 'HTX Dược Liệu Hà Giang',
+        status: 'ACTIVE',
+      },
       { id: patientUserId, email: 'patient@example.local', name: 'Lê Thị Hoa', status: 'ACTIVE' },
     ],
   });

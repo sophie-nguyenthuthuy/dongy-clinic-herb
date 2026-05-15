@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasRole, primaryClinicId, type SessionUser } from './rbac';
+import { hasRole, primaryClinicId, type SessionUser } from './rbac-predicates';
 
 const make = (roles: SessionUser['roles']): SessionUser => ({
   id: 'u1',

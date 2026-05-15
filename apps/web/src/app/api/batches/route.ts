@@ -8,7 +8,10 @@ export const POST = route(async (req) => {
   const user = await requireRole(['SUPPLIER']);
   const supplierId = primarySupplierId(user);
   if (!supplierId) {
-    return json({ error: { code: 'no_supplier', message: 'User has no supplier' } }, { status: 400 });
+    return json(
+      { error: { code: 'no_supplier', message: 'User has no supplier' } },
+      { status: 400 },
+    );
   }
 
   const input = await parseBody(req, BatchCreateInput);
@@ -51,7 +54,9 @@ export const GET = route(async (req) => {
   const batches = await prisma.herbBatch.findMany({
     where: {
       ...(supplierId ? { supplierId } : {}),
-      ...(status ? { status: status as 'DRAFT' | 'ACTIVE' | 'RECALLED' | 'EXPIRED' | 'AWAITING_LAB' } : {}),
+      ...(status
+        ? { status: status as 'DRAFT' | 'ACTIVE' | 'RECALLED' | 'EXPIRED' | 'AWAITING_LAB' }
+        : {}),
     },
     orderBy: { createdAt: 'desc' },
     take: 200,

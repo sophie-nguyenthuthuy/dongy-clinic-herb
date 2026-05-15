@@ -6,6 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 ## [Unreleased]
 
 ### Added
+
 - Monorepo scaffolding with Turborepo + pnpm workspaces.
 - Prisma schema covering Clinic OS (patients, encounters, prescriptions,
   dispensings) and Herb Marketplace (suppliers, batches, lab tests, products,

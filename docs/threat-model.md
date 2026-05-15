@@ -29,20 +29,20 @@ Anything signed by a key in that set is "official". Anything not signed by a key
 
 ## Attack ↔ control table
 
-| # | Attack                                                            | Control                                                                                                 |
-| - | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 1 | Counterfeiter prints a valid-looking QR for fake herbs            | QR carries Ed25519 signature; verifier rejects unsigned/forged payloads. Hash mismatch flagged in UI.   |
-| 2 | Counterfeiter copies a real QR onto a different batch             | Acceptable — the QR points to the **real** lot. Buyer sees real lab certs; if the bag content is wrong, buyer can flag with us and we recall + invalidate. |
-| 3 | Counterfeiter copies QR but swaps the lab PDF on S3               | `documentSha` is part of the signed payload; modifying the PDF invalidates the signature.               |
-| 4 | Counterfeiter MITMs the trace page                                | TLS-only; HSTS in `next.config`; signature verified server-side using payload from DB, not from URL.    |
-| 5 | Compromised supplier insider signs fake batches                   | Lab tests are required (≥1 passing) before sign. Reviewer role can audit. Audit log immutable. Future: dual-signoff for batches over a quantity threshold. |
-| 6 | Stolen Ed25519 signing key                                        | Rotate signing key, append revocation to `/trust` page, force recall on suspect batches. Verifying key set is small + versioned. |
-| 7 | Compromised clinic insider exfiltrates patient list               | All clinic-scoped tables filtered by `clinic_id` in RBAC layer. Row-level audit log captures bulk reads. Future: per-doctor rate limits on patient list endpoints. |
-| 8 | Tampering of an issued prescription                               | Once `status=ISSUED`, the prescription is immutable; subsequent edits become new versions. Each version is signed by the prescriber. |
-| 9 | Replay of signed QR after batch is recalled                       | Server consults `status` — `RECALLED` batches show the red banner regardless of signature validity.     |
-| 10 | XSS in public trace page                                          | Trace data is purely server-rendered, never `dangerouslySetInnerHTML`. CSP enforced.                    |
-| 11 | Patient device captures session cookie via XSS                    | `HttpOnly`, `Secure`, `SameSite=Lax` cookies; auth via magic-link, no long-lived JWTs.                  |
-| 12 | SQL injection via search                                          | All queries go through Prisma parameterised binders.                                                    |
+| #   | Attack                                                 | Control                                                                                                                                                            |
+| --- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Counterfeiter prints a valid-looking QR for fake herbs | QR carries Ed25519 signature; verifier rejects unsigned/forged payloads. Hash mismatch flagged in UI.                                                              |
+| 2   | Counterfeiter copies a real QR onto a different batch  | Acceptable — the QR points to the **real** lot. Buyer sees real lab certs; if the bag content is wrong, buyer can flag with us and we recall + invalidate.         |
+| 3   | Counterfeiter copies QR but swaps the lab PDF on S3    | `documentSha` is part of the signed payload; modifying the PDF invalidates the signature.                                                                          |
+| 4   | Counterfeiter MITMs the trace page                     | TLS-only; HSTS in `next.config`; signature verified server-side using payload from DB, not from URL.                                                               |
+| 5   | Compromised supplier insider signs fake batches        | Lab tests are required (≥1 passing) before sign. Reviewer role can audit. Audit log immutable. Future: dual-signoff for batches over a quantity threshold.         |
+| 6   | Stolen Ed25519 signing key                             | Rotate signing key, append revocation to `/trust` page, force recall on suspect batches. Verifying key set is small + versioned.                                   |
+| 7   | Compromised clinic insider exfiltrates patient list    | All clinic-scoped tables filtered by `clinic_id` in RBAC layer. Row-level audit log captures bulk reads. Future: per-doctor rate limits on patient list endpoints. |
+| 8   | Tampering of an issued prescription                    | Once `status=ISSUED`, the prescription is immutable; subsequent edits become new versions. Each version is signed by the prescriber.                               |
+| 9   | Replay of signed QR after batch is recalled            | Server consults `status` — `RECALLED` batches show the red banner regardless of signature validity.                                                                |
+| 10  | XSS in public trace page                               | Trace data is purely server-rendered, never `dangerouslySetInnerHTML`. CSP enforced.                                                                               |
+| 11  | Patient device captures session cookie via XSS         | `HttpOnly`, `Secure`, `SameSite=Lax` cookies; auth via magic-link, no long-lived JWTs.                                                                             |
+| 12  | SQL injection via search                               | All queries go through Prisma parameterised binders.                                                                                                               |
 
 ## Out of scope for v1
 
