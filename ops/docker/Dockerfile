@@ -2,7 +2,7 @@
 # Multi-stage build for the Next.js web app.
 
 # ---------- base ----------
-FROM node:20.18-alpine AS base
+FROM node:26.5-alpine AS base
 RUN apk add --no-cache libc6-compat
 RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
 WORKDIR /repo
@@ -26,7 +26,7 @@ RUN pnpm --filter @dongy/db run generate
 RUN pnpm --filter @dongy/web run build
 
 # ---------- runtime ----------
-FROM node:20.18-alpine AS runtime
+FROM node:26.5-alpine AS runtime
 RUN apk add --no-cache curl
 RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
